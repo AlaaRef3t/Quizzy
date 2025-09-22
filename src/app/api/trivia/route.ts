@@ -1,11 +1,9 @@
-// src/app/api/trivia/route.ts
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 
 const API_URL = "https://opentdb.com/api.php";
 const TOKEN_API_URL = "https://opentdb.com/api_token.php";
 
-// وظيفة لفك ترميز الرموز الخاصة في النصوص القادمة من API
 function decodeEntities(text: string) {
   return text
     .replaceAll("&quot;", '"')
@@ -17,7 +15,6 @@ function decodeEntities(text: string) {
     .replaceAll("&pi;", "π");
 }
 
-// الحصول على Session Token من الكوكيز أو إنشاء واحد جديد
 async function getOrCreateSessionToken() {
   const cookieStore = cookies();
   const existingToken = (await cookieStore).get("trivia_token")?.value;
@@ -38,13 +35,11 @@ async function getOrCreateSessionToken() {
   return newToken;
 }
 
-// استدعاء API مرة واحدة مع باراميترات محددة
 async function fetchTriviaData(parameters: URLSearchParams) {
   const response = await fetch(`${API_URL}?${parameters.toString()}`, { cache: "no-store" });
   return response.json();
 }
 
-// الـ GET handler
 export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
@@ -68,19 +63,16 @@ export async function GET(request: Request) {
 
     let triviaData = await fetchTriviaData(queryParams);
 
-    // لو الـ token خلص
     if (triviaData?.response_code === 4) {
       await fetch(`${TOKEN_API_URL}?command=reset&token=${sessionToken}`, { cache: "no-store" });
       triviaData = await fetchTriviaData(queryParams);
     }
 
-    // لو Rate limit اتعدى
     if (triviaData?.response_code === 5) {
       await new Promise(resolve => setTimeout(resolve, 6000));
       triviaData = await fetchTriviaData(queryParams);
     }
 
-    // لو مفيش نتائج
     if (triviaData?.response_code === 1) {
       return NextResponse.json(
         { ok: false, error: "No results available, try different settings" },
@@ -88,7 +80,6 @@ export async function GET(request: Request) {
       );
     }
 
-    // تجهيز الأسئلة للعرض
     const results = (triviaData.results || []).map(
       (questionObject: {
         category: string;
